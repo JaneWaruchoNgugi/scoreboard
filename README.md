@@ -1,24 +1,36 @@
 # Bongo Quiz scoreboard
 
-## Login and super admin setup
+## Passcode
 
-Everyone logs in with their name and one shared PIN when the page loads.
-The PIN is stored in Firebase, never in the website code, and only the
-super admin page (`/super-admin`) can change it. Changing the PIN logs every
-device out. Each login is saved with the person's name and device.
+There are no user accounts. When the page loads it asks for one secret
+passcode, and every screen (scores, timer control, questions, admin) stays
+locked until it is entered. Each device only needs it once; the **Lock**
+button on the role screen locks that device again.
 
-One-time setup in the [Firebase console](https://console.firebase.google.com):
+The passcode is stored in the Firebase database at `auth/passcode`, never in
+the website code. The database rules stop any visitor from reading or
+changing it, so only someone with access to the Firebase console can see or
+set it.
 
-1. **Authentication → Sign-in method:** enable **Anonymous** and **Email/Password**.
-2. **Authentication → Users → Add user:** create the super admin's email and
-   password. Copy the new user's **User UID**.
-3. **Realtime Database → Data:** add the key `auth/superAdmins/<that UID>`
-   with the value `true` (a boolean, not text).
-4. **Realtime Database → Rules:** replace the rules with the contents of
+**Set or change the passcode** in the [Firebase console](https://console.firebase.google.com):
+
+1. Open your project, then **Realtime Database → Data**.
+2. Hover over the root of the database and click **+**. Enter the key
+   `auth` and, under it, the key `passcode` with your passcode as the value
+   (or click the existing `passcode` value to edit it). Press **Enter**.
+   The value is case-sensitive and must be text.
+3. Changing the passcode locks every device at once. Anyone using the board
+   then has to type the new passcode.
+
+**One-time setup** (or after changing `database.rules.json`):
+
+1. **Authentication → Sign-in method:** make sure **Anonymous** is enabled
+   (devices unlock without an account; Email/Password is no longer needed).
+2. **Realtime Database → Rules:** replace the rules with the contents of
    [`database.rules.json`](database.rules.json) and click **Publish**.
-   From this moment nobody can use the scoreboard until a PIN is set.
-5. Open `https://<your-site>/super-admin`, sign in, and set the PIN
-   (6 or more digits recommended).
+3. Clean-up from the old login: in **Realtime Database → Data**, delete
+   `auth/pin`, `auth/sessions`, `auth/loginLog` and `auth/superAdmins`, and in
+   **Authentication → Users** delete the old super admin email user.
 
 ### Local testing with emulators
 

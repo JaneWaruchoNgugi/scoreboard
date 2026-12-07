@@ -246,7 +246,7 @@ export function ActivityLogPanel() {
                                 {new Date(entry.timestamp).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                             </span>
                             <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 13, color: roleColor(entry.role), letterSpacing: "0.05em" }}>
-                                {entry.username}
+                                {entry.username || (entry.role === "admin" ? "Admin" : "Questions")}
                             </span>
                             <div>
                                 <div style={{ fontSize: 13, color: "var(--text)", marginBottom: entry.detail ? 4 : 0 }}>{entry.action}</div>

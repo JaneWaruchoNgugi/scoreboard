@@ -5,10 +5,9 @@ import { ViewerView }           from "./components/viewer/ViewerView";
 import { QuestionsEditorView }  from "./components/editor/QuestionsEditorView";
 import { AdminView }            from "./components/admin/AdminView";
 import { RaniaTimerView }       from "./components/timer/RaniaTimerView";
-import { LoginScreen }          from "./components/auth/LoginScreen";
-import { SuperAdminView }       from "./components/superadmin/SuperAdminView";
+import { PasscodeScreen }       from "./components/auth/PasscodeScreen";
 import { db, SCORE_REF }        from "./firebase";
-import { hasValidSession, logout } from "./firebase/auth";
+import { isUnlocked, lock }     from "./firebase/auth";
 import "./styles/globals.css";
 
 type Phase = "checking" | "out" | "in";
@@ -34,15 +33,15 @@ function ThemeToggle() {
     );
 }
 
-function LogoutButton({ onLogout }: { onLogout: () => void }) {
+function LockButton({ onLock }: { onLock: () => void }) {
     return (
-        <button onClick={onLogout} style={{
+        <button onClick={onLock} style={{
             position: "fixed", top: 16, right: 16, zIndex: 9999,
             background: "var(--surface2)", border: "1px solid var(--surface3)",
             borderRadius: 10, padding: "8px 14px", fontSize: 13,
             color: "var(--text2)", cursor: "pointer",
         }}>
-            Log out
+            Lock
         </button>
     );
 }
@@ -50,7 +49,6 @@ function LogoutButton({ onLogout }: { onLogout: () => void }) {
 function ScoreboardApp() {
     const [phase, setPhase] = useState<Phase>("checking");
     const [role, setRole] = useState(() => sessionStorage.getItem("role") || "");
-    const [username, setUsername] = useState(() => localStorage.getItem("lastLoginName") || "");
 
     // Apply saved theme on mount
     useEffect(() => {
@@ -58,17 +56,17 @@ function ScoreboardApp() {
         document.documentElement.setAttribute("data-theme", saved);
     }, []);
 
-    // On page load, check whether this device is already logged in.
+    // On page load, check whether this device is already unlocked.
     useEffect(() => {
         let cancelled = false;
-        hasValidSession()
+        isUnlocked()
             .then((ok) => { if (!cancelled) setPhase(ok ? "in" : "out"); })
             .catch(() => { if (!cancelled) setPhase("out"); });
         return () => { cancelled = true; };
     }, []);
 
-    // If the PIN is changed or this device is logged out by the super admin,
-    // the database stops letting us read. Send the user back to the login.
+    // If the passcode is changed, the database stops letting this device read.
+    // Send it back to the passcode screen.
     useEffect(() => {
         if (phase !== "in") return;
         return onValue(ref(db, SCORE_REF), () => {}, () => setPhase("out"));
@@ -77,9 +75,9 @@ function ScoreboardApp() {
     useEffect(() => { sessionStorage.setItem("role", role); }, [role]);
 
     const handleBack = () => setRole("");
-    const handleLogout = async () => {
+    const handleLock = async () => {
         setRole("");
-        await logout();
+        await lock();
         setPhase("out");
     };
 
@@ -87,23 +85,19 @@ function ScoreboardApp() {
         return <div style={{ minHeight: "100vh", background: "var(--bg)" }} />;
     }
     if (phase === "out") {
-        return <><LoginScreen onLoggedIn={(name) => { setUsername(name); setPhase("in"); }} /><ThemeToggle /></>;
+        return <><PasscodeScreen onUnlocked={() => setPhase("in")} /><ThemeToggle /></>;
     }
 
-    if (!role) return <><RoleSelect onSelect={setRole} /><LogoutButton onLogout={handleLogout} /><ThemeToggle /></>;
+    if (!role) return <><RoleSelect onSelect={setRole} /><LockButton onLock={handleLock} /><ThemeToggle /></>;
 
     if (role === "viewer")          return <><ViewerView          onBack={handleBack} /><ThemeToggle /></>;
-    if (role === "Questions-Entry") return <><QuestionsEditorView onBack={handleBack} username={username} /><ThemeToggle /></>;
+    if (role === "Questions-Entry") return <><QuestionsEditorView onBack={handleBack} /><ThemeToggle /></>;
     if (role === "timer-control")   return <><RaniaTimerView       onBack={handleBack} /><ThemeToggle /></>;
-    if (role === "admin")           return <><AdminView           onBack={handleBack} username={username} /><ThemeToggle /></>;
-    return <><RoleSelect onSelect={setRole} /><LogoutButton onLogout={handleLogout} /><ThemeToggle /></>;
+    if (role === "admin")           return <><AdminView           onBack={handleBack} /><ThemeToggle /></>;
+    return <><RoleSelect onSelect={setRole} /><LockButton onLock={handleLock} /><ThemeToggle /></>;
 }
 
 function App() {
-    // The super admin panel is a separate page: /super-admin
-    if (window.location.pathname.replace(/\/+$/, "") === "/super-admin") {
-        return <SuperAdminView />;
-    }
     return <ScoreboardApp />;
 }
 

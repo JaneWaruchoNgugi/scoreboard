@@ -175,7 +175,7 @@ export function subscribeToQuestions(callback: (data: unknown | null) => void): 
 
 export interface ActivityEntry {
     timestamp: number;
-    username: string;
+    username?: string; // only on old entries; there are no user names now
     role: "admin" | "Questions-Entry";
     action: string;
     detail?: string;
