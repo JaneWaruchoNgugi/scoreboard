@@ -15,12 +15,11 @@ import "../../styles/admin.css";
 
 interface Props {
     onBack: () => void;
-    username: string;
 }
 
 // const QUICK_AMOUNTS = [50,100,150,250, 500, 600, 750,1000, 2000,2500];
 // const NEG_AMOUNTS = [-50,-100,-150,-250, -500,-600,-750,-1000,-2000,-2500];
-export function AdminView({ onBack, username: _username }: Props) {
+export function AdminView({ onBack }: Props) {
     const [state, setState] = useState<ScoreboardState>(DEFAULT_STATE);
     const [scoreHistory, setScoreHistory] = useState<{ a: number; b: number } | null>(null); // undo
     const [saving, setSaving] = useState(false);

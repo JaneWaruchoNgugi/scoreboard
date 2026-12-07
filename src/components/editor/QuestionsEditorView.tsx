@@ -11,7 +11,7 @@ const EMOJI_OPTIONS = [
     "🦁","🐘","🎨","🧠","🌊","🔥","⚡","🎯","🏅","🌸","🦋","🎲","🧩","🪄","🌙",
 ];
 
-interface Props { onBack: () => void; username: string; }
+interface Props { onBack: () => void; }
 
 function EmojiPicker({ value, onChange }: { value: string; onChange: (e: string) => void }) {
     const [open, setOpen] = useState(false);
@@ -328,7 +328,7 @@ function UploadModal({ onClose, onImport }: UploadModalProps) {
     );
 }
 
-export function QuestionsEditorView({ onBack, username }: Props) {
+export function QuestionsEditorView({ onBack }: Props) {
     const [tab, setTab] = useState<RoundTab>(1);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -446,7 +446,7 @@ export function QuestionsEditorView({ onBack, username }: Props) {
             if (r2BulkMap[cat.id]?.trim() || JSON.stringify(orig?.questions) !== JSON.stringify(cat.questions))
                 details.push(`Round 2 › ${cat.emoji} ${cat.name} (${cat.questions?.length ?? 0} questions)`);
         });
-        await appendActivity({ timestamp: Date.now(), username, role: "Questions-Entry", action: `Saved questions (Round ${tab})`, detail: details.join(" | ") || undefined, device: getDeviceName() } as ActivityEntry);
+        await appendActivity({ timestamp: Date.now(), role: "Questions-Entry", action: `Saved questions (Round ${tab})`, detail: details.join(" | ") || undefined, device: getDeviceName() } as ActivityEntry);
 
         setR1(finalR1); setR3(finalR3); setR2(finalR2);
         setR1Bulk(""); setR3Bulk(""); setR2BulkMap({});
@@ -461,7 +461,7 @@ export function QuestionsEditorView({ onBack, username }: Props) {
         const finalR2 = round === 2 ? r2.map((c) => c.id === catId ? { ...c, questions: updatedList } : c) : r2;
         await saveQuestions({ round1: finalR1, round2: finalR2, round3: finalR3 });
         const catName = round === 2 ? r2.find((c) => c.id === catId)?.name : undefined;
-        await appendActivity({ timestamp: Date.now(), username, role: "Questions-Entry", action: `Saved Round ${round}${catName ? ` › ${catName}` : ""} (inline edit)`, detail: `${updatedList.length} questions`, device: getDeviceName() } as ActivityEntry);
+        await appendActivity({ timestamp: Date.now(), role: "Questions-Entry", action: `Saved Round ${round}${catName ? ` › ${catName}` : ""} (inline edit)`, detail: `${updatedList.length} questions`, device: getDeviceName() } as ActivityEntry);
         setSaving(false); setSaved(true);
         setTimeout(() => setSaved(false), 2000);
     }
@@ -475,7 +475,6 @@ export function QuestionsEditorView({ onBack, username }: Props) {
         await saveQuestions({ round1: [], round2: [], round3: [] });
         await appendActivity({
             timestamp: Date.now(),
-            username,
             role: "Questions-Entry",
             action: "Deleted all questions",
             detail: "Removed " + totalQuestions + " questions across rounds 1, 2, and 3",
@@ -496,7 +495,7 @@ export function QuestionsEditorView({ onBack, username }: Props) {
 
     const logDelete = async (round: number, questionText: string, catName?: string) => {
         await appendActivity({
-            timestamp: Date.now(), username, role: "Questions-Entry",
+            timestamp: Date.now(), role: "Questions-Entry",
             action: `Deleted question — Round ${round}${catName ? ` › ${catName}` : ""}`,
             detail: questionText,
             device: getDeviceName(),
